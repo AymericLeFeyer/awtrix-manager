@@ -87,8 +87,22 @@ export function removeSlots(before, after) {
   }
 }
 
+/**
+ * Après un redémarrage l'AWTRIX repart avec ses réglages par défaut (luminosité auto très basse,
+ * rotation des apps coupée) : on réapplique rotation automatique, luminosité et apps natives.
+ */
+export function applyDeviceSettings(id) {
+  const d = device(id);
+  if (!d) return;
+  try {
+    bus.publish(`${d.prefix}/settings`, { ATRANS: true, ABRI: false, BRI: 255, ...(d.native ?? {}) });
+  } catch { /* broker indisponible */ }
+}
+
 /** Les apps custom vivent en RAM : après un redémarrage de l'AWTRIX, on les renvoie. */
 export function syncDevice(id) {
+  applyDeviceSettings(id);
+  setTimeout(() => applyDeviceSettings(id), 5000).unref(); // l'appareil peut ignorer les réglages juste après le boot
   for (const w of store.get().widgets) {
     if ((w.devices ?? []).includes(id)) {
       try { publishWidget(w, [id], true); } catch { /* broker indisponible */ }
