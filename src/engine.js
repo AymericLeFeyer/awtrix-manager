@@ -121,6 +121,15 @@ export function start() {
   });
   bus.on('connect', () => store.get().devices.forEach((d) => syncDevice(d.id)));
 
+  // L'AWTRIX perd parfois la rotation auto sans redémarrer (ex. matrice éteinte puis rallumée par Home Assistant) :
+  // on la réaffirme toutes les minutes sur les appareils en ligne (seul ATRANS, la luminosité reste libre).
+  setInterval(() => {
+    for (const d of store.get().devices) {
+      if (!isOnline(d.id)) continue;
+      try { bus.publish(`${d.prefix}/settings`, { ATRANS: true }); } catch { /* broker indisponible */ }
+    }
+  }, 60_000).unref();
+
   const tick = () => {
     for (const w of store.get().widgets) {
       if (w.enabled === false) continue;
